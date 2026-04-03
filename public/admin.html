@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>💊 Droguería San Jorge — Recordatorios</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f1f8e9;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1b5e20, #2e7d32);
+      color: #fff;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    header h1 { font-size: 22px; font-weight: 700; }
+    header p { font-size: 13px; color: #a5d6a7; margin-top: 2px; }
+    .demo-badge {
+      background: #ff8f00;
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .demo-badge.visible { display: inline-block; }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      border-top: 4px solid #2e7d32;
+    }
+    .stat-card .value { font-size: 36px; font-weight: 700; color: #1b5e20; }
+    .stat-card .label { font-size: 13px; color: #666; margin-top: 4px; }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #2e7d32; color: #fff; }
+    .btn-secondary { background: #1565c0; color: #fff; }
+    .btn-outline { background: #fff; color: #2e7d32; border: 2px solid #2e7d32; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    .btn-warning { background: #f57c00; color: #fff; }
+
+    /* Cards */
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .card-header {
+      background: #e8f5e9;
+      padding: 14px 20px;
+      border-bottom: 1px solid #c8e6c9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-header h2 { font-size: 16px; color: #1b5e20; font-weight: 700; }
+    .card-body { padding: 0; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: #f5f5f5; }
+    th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    td { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f9fbe7; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-sent { background: #e8f5e9; color: #2e7d32; }
+    .badge-failed { background: #ffebee; color: #c62828; }
+    .badge-pending { background: #fff3e0; color: #e65100; }
+    .badge-demo { background: #e3f2fd; color: #1565c0; }
+    .badge-whatsapp { background: #e8f5e9; color: #1b5e20; }
+    .badge-email { background: #e3f2fd; color: #1565c0; }
+
+    /* Alert urgency */
+    .urgent { color: #c62828; font-weight: 700; }
+    .warning { color: #e65100; font-weight: 600; }
+    .ok { color: #2e7d32; }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      padding: 28px;
+      max-width: 480px;
+      width: 90%;
+    }
+    .modal h3 { margin-bottom: 16px; color: #1b5e20; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #555; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      background: #323232;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      z-index: 200;
+      transition: opacity 0.3s;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; }
+    #toast.success { background: #2e7d32; }
+    #toast.error { background: #c62828; }
+
+    .empty { padding: 32px; text-align: center; color: #999; font-size: 14px; }
+    .loading { padding: 32px; text-align: center; color: #999; }
+
+    @media (max-width: 600px) {
+      header { flex-direction: column; gap: 10px; text-align: center; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>💊 Droguería San Jorge — Sistema de Recordatorios</h1>
+    <p>Gestión de medicamentos y alertas automáticas</p>
+  </div>
+  <span class="demo-badge" id="demoBadge">🎮 MODO DEMO</span>
+</header>
+
+<main>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="value" id="statPatients">—</div>
+      <div class="label">👤 Total Pacientes</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="statMeds">—</div>
+      <div class="label">💊 Medicamentos Activos</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="statSent">—</div>
+      <div class="label">📨 Enviados Hoy</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="statAlerts">—</div>
+      <div class="label">⚠️ Alertas Pendientes</div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-primary" onclick="doSync()">🔄 Sincronizar WooCommerce</button>
+    <button class="btn btn-secondary" onclick="doSendReminders()">📨 Enviar Recordatorios Ahora</button>
+    <button class="btn btn-outline" onclick="openAddPatient()">➕ Paciente Manual</button>
+  </div>
+
+  <!-- Upcoming Alerts -->
+  <div class="card">
+    <div class="card-header">
+      <h2>⚠️ Alertas Próximas (7 días)</h2>
+      <button class="btn btn-sm btn-outline" onclick="loadAlerts()">↻ Actualizar</button>
+    </div>
+    <div class="card-body" id="alertsContainer">
+      <div class="loading">Cargando...</div>
+    </div>
+  </div>
+
+  <!-- Patients Table -->
+  <div class="card">
+    <div class="card-header">
+      <h2>👤 Pacientes</h2>
+      <button class="btn btn-sm btn-outline" onclick="loadPatients()">↻ Actualizar</button>
+    </div>
+    <div class="card-body" id="patientsContainer">
+      <div class="loading">Cargando...</div>
+    </div>
+  </div>
+
+  <!-- Notifications Log -->
+  <div class="card">
+    <div class="card-header">
+      <h2>📋 Registro de Notificaciones</h2>
+      <button class="btn btn-sm btn-outline" onclick="loadNotifications()">↻ Actualizar</button>
+    </div>
+    <div class="card-body" id="notificationsContainer">
+      <div class="loading">Cargando...</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Add Patient Modal -->
+<div class="modal-overlay" id="patientModal">
+  <div class="modal">
+    <h3>➕ Agregar Paciente</h3>
+    <div class="form-group">
+      <label>Nombre completo *</label>
+      <input type="text" id="pName" placeholder="Ej: María González">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="pEmail" placeholder="correo@ejemplo.com">
+      </div>
+      <div class="form-group">
+        <label>Teléfono (WhatsApp)</label>
+        <input type="tel" id="pPhone" placeholder="+573001234567">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Notificar WhatsApp</label>
+        <select id="pWhatsapp">
+          <option value="1">Sí</option>
+          <option value="0">No</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Notificar Email</label>
+        <select id="pEmailNotif">
+          <option value="1">Sí</option>
+          <option value="0">No</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('patientModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePatient()">Guardar Paciente</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  // ─── API helpers ─────────────────────────────────────────────────────────
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error desconocido');
+    return data;
+  }
+
+  // ─── Toast ───────────────────────────────────────────────────────────────
+
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `show ${type}`;
+    setTimeout(() => { t.className = ''; }, 3500);
+  }
+
+  // ─── Stats ───────────────────────────────────────────────────────────────
+
+  async function loadStats() {
+    try {
+      const s = await api('/api/stats');
+      document.getElementById('statPatients').textContent = s.totalPatients;
+      document.getElementById('statMeds').textContent = s.activeMedications;
+      document.getElementById('statSent').textContent = s.sentToday;
+      document.getElementById('statAlerts').textContent = s.pendingAlerts;
+      const badge = document.getElementById('demoBadge');
+      if (s.demo) badge.classList.add('visible');
+      else badge.classList.remove('visible');
+    } catch (err) {
+      console.error('Error loading stats:', err);
+    }
+  }
+
+  // ─── Patients ────────────────────────────────────────────────────────────
+
+  async function loadPatients() {
+    const container = document.getElementById('patientsContainer');
+    try {
+      const patients = await api('/api/patients');
+      if (!patients.length) {
+        container.innerHTML = '<div class="empty">No hay pacientes registrados. Sincroniza WooCommerce o agrega uno manualmente.</div>';
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Email</th>
+              <th>Teléfono</th>
+              <th>Meds Activos</th>
+              <th>Próxima Alerta</th>
+              <th>Notificar</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${patients.map(p => `
+              <tr>
+                <td><strong>${esc(p.name)}</strong></td>
+                <td>${p.email ? esc(p.email) : '<span style="color:#aaa">—</span>'}</td>
+                <td>${p.phone ? esc(p.phone) : '<span style="color:#aaa">—</span>'}</td>
+                <td style="text-align:center"><strong style="color:#1b5e20">${p.activeMedCount}</strong></td>
+                <td>${p.nextAlertDate ? formatDate(p.nextAlertDate) : '<span style="color:#aaa">—</span>'}</td>
+                <td>
+                  ${p.notify_whatsapp ? '💬' : ''} ${p.notify_email ? '📧' : ''}
+                </td>
+                <td>
+                  ${p.phone || p.email ? `<button class="btn btn-sm btn-primary" onclick="testMessage(${p.id})">🔔 Probar</button>` : ''}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>`;
+    } catch (err) {
+      container.innerHTML = `<div class="empty">Error: ${esc(err.message)}</div>`;
+    }
+  }
+
+  // ─── Alerts ──────────────────────────────────────────────────────────────
+
+  async function loadAlerts() {
+    const container = document.getElementById('alertsContainer');
+    try {
+      const groups = await api('/api/alerts?days=7');
+      if (!groups.length) {
+        container.innerHTML = '<div class="empty">✅ No hay medicamentos que se agoten en los próximos 7 días.</div>';
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Paciente</th>
+              <th>Medicamento</th>
+              <th>Se agota el</th>
+              <th>Días restantes</th>
+              <th>Fórmula</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${groups.flatMap(g => g.medications.map(m => {
+              const days = daysUntil(m.runs_out_date);
+              const cls = days <= 0 ? 'urgent' : days <= 3 ? 'urgent' : days <= 5 ? 'warning' : 'ok';
+              const dayText = days <= 0 ? '¡Agotado!' : days === 1 ? '1 día' : `${days} días`;
+              return `
+                <tr>
+                  <td><strong>${esc(g.patient.name)}</strong></td>
+                  <td>${esc(m.product_name)}</td>
+                  <td>${formatDate(m.runs_out_date)}</td>
+                  <td class="${cls}">${dayText}</td>
+                  <td>${m.needs_prescription ? '<span class="badge badge-failed">⚠️ Sí</span>' : '<span style="color:#aaa">—</span>'}</td>
+                </tr>`;
+            })).join('')}
+          </tbody>
+        </table>`;
+    } catch (err) {
+      container.innerHTML = `<div class="empty">Error: ${esc(err.message)}</div>`;
+    }
+  }
+
+  // ─── Notifications ───────────────────────────────────────────────────────
+
+  async function loadNotifications() {
+    const container = document.getElementById('notificationsContainer');
+    try {
+      const notifs = await api('/api/notifications?limit=50');
+      if (!notifs.length) {
+        container.innerHTML = '<div class="empty">No hay notificaciones registradas aún.</div>';
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Paciente</th>
+              <th>Canal</th>
+              <th>Estado</th>
+              <th>Mensaje</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${notifs.map(n => `
+              <tr>
+                <td style="white-space:nowrap;font-size:12px">${formatDateTime(n.created_at)}</td>
+                <td>${esc(n.patient_name)}</td>
+                <td>
+                  <span class="badge badge-${n.type === 'whatsapp' ? 'whatsapp' : 'email'}">
+                    ${n.type === 'whatsapp' ? '💬 WhatsApp' : '📧 Email'}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge badge-${n.status === 'sent' ? 'sent' : n.status === 'failed' ? 'failed' : 'pending'}">
+                    ${n.status === 'sent' ? '✅ Enviado' : n.status === 'failed' ? '❌ Error' : '⏳ Pendiente'}
+                    ${n.status === 'sent' && n.message && n.message.includes('DEMO') ? ' (demo)' : ''}
+                  </span>
+                </td>
+                <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#666">
+                  ${esc((n.message || '').substring(0, 80))}${(n.message || '').length > 80 ? '…' : ''}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>`;
+    } catch (err) {
+      container.innerHTML = `<div class="empty">Error: ${esc(err.message)}</div>`;
+    }
+  }
+
+  // ─── Actions ─────────────────────────────────────────────────────────────
+
+  async function doSync() {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '🔄 Sincronizando...';
+    try {
+      const r = await api('/api/sync', { method: 'POST' });
+      showToast(`✅ Sincronizado: ${r.synced} pedidos, ${r.newPatients} nuevos pacientes, ${r.newMedications} nuevos medicamentos`, 'success');
+      loadAll();
+    } catch (err) {
+      showToast(`❌ Error: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔄 Sincronizar WooCommerce';
+    }
+  }
+
+  async function doSendReminders() {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '📨 Enviando...';
+    try {
+      const r = await api('/api/send-reminders', { method: 'POST' });
+      showToast(`✅ Recordatorios enviados: ${r.sent} enviados, ${r.failed} errores (${r.patients} pacientes)`, 'success');
+      loadAll();
+    } catch (err) {
+      showToast(`❌ Error: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📨 Enviar Recordatorios Ahora';
+    }
+  }
+
+  async function testMessage(patientId) {
+    try {
+      const r = await api(`/api/patients/${patientId}/test-message`, { method: 'POST', body: JSON.stringify({ channel: 'whatsapp' }) });
+      showToast(r.demo ? '🎮 Mensaje de prueba enviado (DEMO — ver consola)' : '✅ Mensaje enviado', 'success');
+    } catch (err) {
+      showToast(`❌ ${err.message}`, 'error');
+    }
+  }
+
+  // ─── Patient Modal ───────────────────────────────────────────────────────
+
+  function openAddPatient() {
+    document.getElementById('pName').value = '';
+    document.getElementById('pEmail').value = '';
+    document.getElementById('pPhone').value = '';
+    document.getElementById('patientModal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  async function savePatient() {
+    const name = document.getElementById('pName').value.trim();
+    if (!name) { showToast('El nombre es requerido', 'error'); return; }
+    try {
+      await api('/api/patients', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          email: document.getElementById('pEmail').value.trim() || null,
+          phone: document.getElementById('pPhone').value.trim() || null,
+          notify_whatsapp: parseInt(document.getElementById('pWhatsapp').value),
+          notify_email: parseInt(document.getElementById('pEmailNotif').value)
+        })
+      });
+      closeModal('patientModal');
+      showToast('✅ Paciente agregado', 'success');
+      loadAll();
+    } catch (err) {
+      showToast(`❌ ${err.message}`, 'error');
+    }
+  }
+
+  // ─── Utils ───────────────────────────────────────────────────────────────
+
+  function esc(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '—';
+    try {
+      const d = new Date(dateStr + 'T12:00:00');
+      return d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    } catch { return dateStr; }
+  }
+
+  function formatDateTime(dateStr) {
+    if (!dateStr) return '—';
+    try {
+      const d = new Date(dateStr);
+      return d.toLocaleString('es-CO', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+    } catch { return dateStr; }
+  }
+
+  function daysUntil(dateStr) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const d = new Date(dateStr + 'T00:00:00');
+    return Math.ceil((d - today) / 86400000);
+  }
+
+  // ─── Load all ────────────────────────────────────────────────────────────
+
+  function loadAll() {
+    loadStats();
+    loadPatients();
+    loadAlerts();
+    loadNotifications();
+  }
+
+  // Initial load
+  loadAll();
+
+  // Auto-refresh stats every 30s
+  setInterval(loadStats, 30000);
+</script>
+</body>
+</html>

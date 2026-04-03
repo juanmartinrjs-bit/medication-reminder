@@ -1,0 +1,19 @@
+{
+  "name": "medication-reminder",
+  "version": "1.0.0",
+  "description": "Medication reminder system for Drogueria San Jorge",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "better-sqlite3": "^9.4.3",
+    "dotenv": "^16.0.0",
+    "express": "^4.18.0",
+    "node-schedule": "^2.1.0",
+    "twilio": "^5.0.0",
+    "@sendgrid/mail": "^8.0.0",
+    "node-fetch": "^2.7.0"
+  }
+}
